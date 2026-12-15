@@ -11,9 +11,7 @@ from src.pipeline import main, run_pipeline
 
 
 def test_transform_normalizes_columns_and_drops_duplicates():
-    df = pd.DataFrame(
-        {"Full Name": ["Alice", "Alice", "Bob"], " Age ": [30, 30, 25]}
-    )
+    df = pd.DataFrame({"Full Name": ["Alice", "Alice", "Bob"], " Age ": [30, 30, 25]})
     result = transform(df)
     assert list(result.columns) == ["full_name", "age"]
     assert len(result) == 2
@@ -72,9 +70,7 @@ def test_load_creates_missing_parent_dirs(tmp_path):
 def test_run_pipeline_end_to_end(tmp_path):
     source = tmp_path / "input.csv"
     dest = tmp_path / "output.csv"
-    pd.DataFrame({"Name": ["Alice", "Bob"], "Score": [90, 85]}).to_csv(
-        source, index=False
-    )
+    pd.DataFrame({"Name": ["Alice", "Bob"], "Score": [90, 85]}).to_csv(source, index=False)
 
     run_pipeline(source, dest)
 
@@ -84,9 +80,7 @@ def test_run_pipeline_end_to_end(tmp_path):
 
 
 def test_main_exits_with_error_when_source_missing(tmp_path, monkeypatch, caplog):
-    monkeypatch.setattr(
-        sys, "argv", ["pipeline", "--source", str(tmp_path / "missing.csv")]
-    )
+    monkeypatch.setattr(sys, "argv", ["pipeline", "--source", str(tmp_path / "missing.csv")])
     with caplog.at_level(logging.ERROR):
         with pytest.raises(SystemExit) as excinfo:
             main()

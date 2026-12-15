@@ -1,0 +1,8 @@
+# Ruff — lint + formatter, consistent with the AI-CICD-WorkFlow sibling repo.
+# Line length carried over from the old .flake8 config.
+line-length = 100
+target-version = "py311"
+
+[lint]
+# Mirror flake8's default rule set: pycodestyle (E/W) + pyflakes (F).
+select = ["E", "F", "W"]

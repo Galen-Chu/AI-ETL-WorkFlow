@@ -1,0 +1,39 @@
+name: ETL run
+
+# The ETL equivalent of synthetic monitoring: run the pipeline end-to-end
+# on the committed sample data every week and publish the output as an
+# artifact — proof the pipeline stays alive and reproducible.
+on:
+  schedule:
+    # Weekly, off the hour to ease GitHub scheduling load.
+    - cron: "41 2 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: etl-run
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - run: pip install -r requirements.txt
+      - name: Run the ETL pipeline on sample data
+        run: python -m src.pipeline --source examples/sample_input.csv --dest data/processed/output.csv -v
+      - uses: actions/upload-artifact@v7
+        with:
+          name: etl-output
+          path: data/processed/output.csv
+          retention-days: 30

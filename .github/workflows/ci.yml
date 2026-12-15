@@ -3,15 +3,27 @@ name: CI
 on:
   push:
     branches: ["main"]
+    # Docs-only pushes change nothing the pipeline validates — skip.
+    paths-ignore: ["**.md", "docs/**"]
   pull_request:
     branches: ["main"]
+  workflow_dispatch:
+
+# Cancel superseded PR runs; never cancel runs on main.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: pip
@@ -19,7 +31,8 @@ jobs:
             requirements.txt
             requirements-dev.txt
       - run: pip install -r requirements-dev.txt
-      - run: flake8 src tests
+      - run: ruff check src tests
+      - run: ruff format --check src tests
       - run: mypy src
 
   test:
@@ -27,9 +40,10 @@ jobs:
       matrix:
         python-version: ["3.11", "3.13", "3.14"]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
@@ -37,4 +51,7 @@ jobs:
             requirements.txt
             requirements-dev.txt
       - run: pip install -r requirements-dev.txt
-      - run: pytest -v --cov=src --cov-report=term-missing
+      # Coverage gate: fail the build when coverage drops below the threshold.
+      - run: pytest -v --cov=src --cov-report=term-missing --cov-fail-under=80
+      # Fail the build on any known-vulnerable production dependency (OSV).
+      - run: pip-audit --strict -r requirements.txt
