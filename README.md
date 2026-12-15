@@ -11,7 +11,19 @@
 
 ```
 [Raw data] → Extract → Transform → Load → [Clean data / DB]
+          （CI 閘門：ruff · mypy · 覆蓋率 ≥80% · pip-audit）
+          （etl-run.yml 每週自動執行全管線並上傳 artifact）
 ```
+
+### 🛡️ Quality Gates · 品質閘門
+
+| Gate | 攔截點 | 說明 |
+|------|--------|------|
+| `ruff` check / format | lint job | Lint 與格式（line-length 100，承接自 flake8 時期） |
+| `mypy` | lint job | 型別檢查 |
+| 覆蓋率 | test job | `--cov-fail-under=80`（目前實際 98%） |
+| `pip-audit` | test job | 依賴漏洞（OSV，含傳遞依賴） |
+| 測試矩陣 | test job | Python 3.11 / 3.13 / 3.14 |
 
 ---
 
@@ -64,7 +76,9 @@ CI 門檻：覆蓋率 ≥ 80%、`pip-audit`（OSV）零漏洞；`etl-run.yml` �
 Raw and processed data files are intentionally excluded from git (see
 `.gitignore`). Large or sensitive datasets (e.g. genomic data) should live in
 external storage (S3/GCS/a database) or be version-controlled with a tool like
-DVC — not committed directly to this repository.
+DVC — not committed directly to this repository. The only tracked data is
+`examples/sample_input.csv`：刻意入版控的小型非機敏範例，供排程執行與本地
+試跑，展示管線的清洗行為（重複列、全空列、欄位正規化）。
 
 ---
 
